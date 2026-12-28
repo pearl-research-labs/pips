@@ -2,6 +2,10 @@
 # Test vectors hold hex strings and addresses, not prose
 extend-exclude = ["assets/*/test-vectors.json"]
 
+[default]
+# Pearl addresses
+extend-ignore-re = ["\\b[tr]?prl1[02-9ac-hj-np-z]+\\b"]
+
 [default.extend-words]
 # Domain-specific terms that are not typos
 matmul = "matmul"
