@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the test vectors of PIP 4, "Post-Quantum Leaf Version for P2MR".
+"""Check the test vectors of PIP 4, "P2MR Leaf Version for new Post-Quantum Signatures".
 
 Written from the text of that PIP, BIP 341, BIP 342 and BIP 360. It runs every leaf script with a small interpreter that
 knows only the opcodes the vectors use. FXMSS keys and signatures are recomputed in full. ML-DSA signatures are verified
@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 LEAF_VERSION = 0xC4
-MAX_ITEM = 6000
+MAX_ITEM = 8192
 HASH_TYPES = {0x00, 0x01, 0x02, 0x03, 0x81, 0x82, 0x83}
 # id: (public key size, raw signature size, cost, OID suffix)
 ML_DSA = {1: (1312, 2420, 50, 17), 2: (1952, 3309, 100, 18), 3: (2592, 4627, 150, 19)}
@@ -425,8 +425,21 @@ def main(path, openssl=None):
         except Fail as why:
             assert not vec["valid"], "%s: %s" % (vec["comment"], why)
 
-    print("ok: %d spends, %d invalid witnesses, %d scripts" % (
-        len(doc["spend_vectors"]), len(doc["invalid_witnesses"]) - skipped, len(doc["script_vectors"])))
+    for vec in doc["fxmss_vectors"]:
+        public_key, M, raw = (bytes.fromhex(vec[name]) for name in ("public_key", "message", "raw_signature"))
+        try:
+            fxmss_verify(vec["id"], public_key, M, raw)
+        except Fail as why:
+            # The named check must be the one that fails. Otherwise the vector would not show that it is missing.
+            assert not vec["valid"] and str(why) == vec["failed_check"], "%s: %s" % (vec["comment"], why)
+        else:
+            assert vec["valid"], "accepted: " + vec["comment"]
+        if "signer" in vec:
+            assert fxmss_sign(vec["signer"], M) == (public_key, raw), vec["comment"]
+
+    print("ok: %d spends, %d invalid witnesses, %d scripts, %d FXMSS signatures" % (
+        len(doc["spend_vectors"]), len(doc["invalid_witnesses"]) - skipped, len(doc["script_vectors"]),
+        len(doc["fxmss_vectors"])))
     if not openssl:
         print("ML-DSA signatures were not verified, which leaves out %d invalid witnesses: pass the path of an OpenSSL 3.5 or "
               "later binary" % skipped)
