@@ -1,3 +1,7 @@
+[files]
+# Test vectors hold hex strings and addresses, not prose
+extend-exclude = ["assets/*/test-vectors.json"]
+
 [default.extend-words]
 # Domain-specific terms that are not typos
 matmul = "matmul"
